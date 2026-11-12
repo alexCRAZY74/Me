@@ -1,0 +1,21 @@
+[
+	{
+		"file": "file://~trainers/README.md",
+		"required": false
+	},
+	{
+		"title": "библиотека lib.crazy74.js",
+		"file": "file://E:/Work/_lib_crazy74_git/lib.crazy74.md",
+		"required": false
+	},
+	{
+		"title": "библиотека lib.crazy74.jquery.js",
+		"file": "file://E:/Work/_lib_crazy74_git/lib.crazy74.jquery.md",
+		"required": false
+	},
+	{
+		"title": "библиотека lib.crazy74.jquery.ui.js",
+		"file": "file://E:/Work/_lib_crazy74_git/lib.crazy74.jquery.ui.md",
+		"required": false
+	}
+]
