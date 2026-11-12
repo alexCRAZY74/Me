@@ -4,18 +4,18 @@
 		"required": false
 	},
 	{
-		"title": "библиотека lib.crazy74.js",
-		"file": "file://E:/Work/_lib_crazy74_git/lib.crazy74.md",
+		"title": "Подробное рехюме",
+		"file": "file:///E:/Work/_job_search/AlexCRAZY74_v2.4.md",
 		"required": false
 	},
 	{
-		"title": "библиотека lib.crazy74.jquery.js",
-		"file": "file://E:/Work/_lib_crazy74_git/lib.crazy74.jquery.md",
+		"title": "Среда разработки Искра",
+		"file": "file:///E:/Work/Sparky/README_RU.md",
 		"required": false
 	},
 	{
-		"title": "библиотека lib.crazy74.jquery.ui.js",
-		"file": "file://E:/Work/_lib_crazy74_git/lib.crazy74.jquery.ui.md",
+		"title": "библиотека crazy74",
+		"file": "file:///E:/Work/_lib_crazy74_git/README_RU.md",
 		"required": false
 	}
 ]
