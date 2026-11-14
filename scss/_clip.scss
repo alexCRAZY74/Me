@@ -1,0 +1,111 @@
+$badge-border: #cbd5e1;
+$badge-text: #334155;
+$radius-badge: 6px;
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  text-decoration: none;
+  color: $color-accent;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: opacity $transition-base;
+
+  &:hover {
+    opacity: 0.7;
+  }
+}
+
+.card {
+  .content {
+    ul {
+      margin-top: 8px;
+      padding-left: 20px;
+    }
+
+    li:not(:last-child) {
+      margin-bottom: 6px;
+    }
+  }
+}
+
+.clips-feed {
+  margin-top: 28px;
+
+  h2 {
+    font-size: 1.25rem;
+    margin-bottom: 16px;
+  }
+}
+
+.clip-card {
+  padding: 18px;
+
+  .content {
+    padding: 0;
+    border-top: none;
+  }
+}
+
+.clip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+}
+
+.clip-date {
+  color: $color-text-muted;
+  font-size: 0.85rem;
+}
+
+.clip-tags {
+  margin: 10px 0 14px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  border: 1px solid $badge-border;
+  background: $color-bg;
+  border-radius: $radius-badge;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: $badge-text;
+}
+
+.clip-actions {
+  margin-top: 16px;
+}
+
+.btn-watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  padding: 8px 14px;
+  background: $color-accent;
+  color: $color-white;
+  border-radius: $radius-icon;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background $transition-base, transform $transition-transform;
+
+  &:hover {
+    background: $color-cta-to;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+

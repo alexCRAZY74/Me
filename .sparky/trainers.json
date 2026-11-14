@@ -4,6 +4,11 @@
 		"required": false
 	},
 	{
+		"title": "правила наполнения страницы clips.html",
+		"file": "file://~trainers/clips_production.md",
+		"required": false
+	},
+	{
 		"title": "Подробное рехюме",
 		"file": "file:///E:/Work/_job_search/AlexCRAZY74_v2.4.md",
 		"required": false

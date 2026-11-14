@@ -100,9 +100,17 @@
       </a>
     </div>
 		
-    <a class="cta" href="Senior Fullstack Developer.pdf" target="_blank" id="resume-btn">
-      ↓ Скачать резюме
-    </a>
+    <p class="links-title">Резюме</p>
+    <div class="resume-grid">
+      <a class="resume-card" href="source/Баяндин Алексей - Senior Fullstack Developer.pdf" target="_blank">
+        <span class="resume-role">Senior Fullstack Developer</span>
+        <span class="resume-action">↓ Скачать PDF</span>
+      </a>
+      <a class="resume-card" href="source/Баяндин Алексей - креативный продюсер.pdf" target="_blank">
+        <span class="resume-role">Креативный продюсер</span>
+        <span class="resume-action">↓ Скачать PDF</span>
+      </a>
+    </div>
 		</div>
 
     <footer>
@@ -110,13 +118,6 @@
     </footer>
   </div>
 
-  <script>
-    document.getElementById('resume-btn').addEventListener('click', function (e) {
-      if (this.getAttribute('href') === '#') {
-        e.preventDefault();
-        alert('Положи PDF резюме в репозиторий (например, resume.pdf) и поменяй href у кнопки.');
-      }
-    });
-  </script>
+
 </body>
 </html>
