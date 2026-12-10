@@ -1,0 +1,12 @@
+$sparky-bg: #f6f6f6;
+
+.sparky-info {
+  $sparky-bg: #f6f6f6;
+  background: $sparky-bg;
+}
+
+.soft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  gap: $space-medium;
+}

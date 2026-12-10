@@ -1,7 +1,7 @@
 [
 	{
 		"file": "file://~trainers/README.md",
-		"required": false
+		"required": true
 	},
 	{
 		"title": "правила наполнения страницы clips.html",

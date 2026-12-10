@@ -1,66 +1,4 @@
-// ==========================================
-// 1. Переменные (Variables) — Светлая Ч/Б тема
-// ==========================================
-$color-bg: #ffffff;
-$color-bg-card: #f8fafc;
-$color-bg-soft: #f1f5f9;
-
-$color-text: #0f172a;
-$color-text-muted: #64748b;
-$color-white: #ffffff;
-
-$color-accent: #0f172a;
-$color-accent-hover: #000000;
-$color-accent-ghost: rgba(15, 23, 42, 0.04);
-
-$color-cta-from: #0f172a;
-$color-cta-to: #334155;
-
-$color-border: #e2e8f0;
-
-$font-main: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
-$radius-card: 16px;
-$radius-btn: 14px;
-$radius-icon: 10px;
-
-$shadow-main: 0 4px 20px rgba(0, 0, 0, 0.05);
-$shadow-link: 0 2px 8px rgba(0, 0, 0, 0.03);
-$shadow-cta: 0 4px 14px rgba(15, 23, 42, 0.15);
-$shadow-cta-hover: 0 6px 20px rgba(15, 23, 42, 0.25);
-
-$transition-base: 0.15s ease;
-$transition-transform: 0.1s ease;
-
-$bp-desktop: 600px;
-
-
-// ==========================================
-// 2. Миксины (Mixins)
-// ==========================================
-@mixin flex-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@mixin interactive-lift {
-  transition: transform $transition-transform, box-shadow $transition-base, background $transition-base, border-color $transition-base;
-  &:hover {
-    transform: translateY(-1px);
-  }
-  &:active {
-    transform: translateY(0);
-  }
-}
-
-@mixin card-base {
-  background: $color-bg-card;
-  border: 1px solid $color-border;
-  border-radius: $radius-card;
-  box-shadow: $shadow-main;
-}
-
+@import "define";
 
 // ==========================================
 // 3. Базовые стили и Сброс
@@ -76,24 +14,64 @@ html {
 }
 
 body {
+  //border: 1px solid red;
   font-family: $font-main;
   background: $color-bg;
   color: $color-text;
-  line-height: 1.55;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: $space-normal;
+  justify-content: space-between;
+  //justify-content: flex-start;
+  align-items: stretch;
   min-height: 100vh;
-}
-.banner_avatar {
-	background-color: #fff;
-	background-image: url(avatar.jpg);
-	background-repeat: no-repeat;
-	background-size: contain;
-	background-position: center;
-	min-height: 320px;
+  & > * {
+    display: block;
+    width: 100%;
+    //flex-grow: 1;
+    //outline: 1px solid blueviolet;
+    &:not(:last-child) {
+      //outline: 1px solid blueviolet;
+      justify-self: flex-start;
+    }
+  }
+  & > .wrapper {
+    flex-grow: 1;
+  }
+  & > header {
+    flex-shrink: 0;
+    flex-grow: 0;
+  }
+  & > footer {
+    flex-shrink: 0;
+    flex-grow: 0;
+    //align-self: flex-end;
+    justify-self: flex-end;
+  }
+  @media (max-width: $bp-desktop) {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
 }
 
+
 .container {
-  max-width: 520px;
+  outline: 1px solid magenta;
+  max-width: $bb-minwidth;
   margin: 0 auto;
+}
+.wrapper, body > .card {
+  margin-left: auto;
+  margin-right: auto;
+
+  max-width: 100%;
+  @media (min-width: $bp-desktop) {
+    max-width: $bp-desktop;
+  }
+  @media (min-width: $bp-wide) {
+    max-width: $bp-wide;
+  }
 }
 
 
@@ -101,59 +79,22 @@ body {
 // 4. Компоненты
 // ==========================================
 
-/* Header */
-header {
-  text-align: center;
-  margin-bottom: 28px;
-
-  .avatar {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 3px solid $color-text;
-    box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.08), $shadow-main;
-    margin-bottom: 18px;
-
-    @media (min-width: $bp-desktop) {
-      width: 136px;
-      height: 136px;
-    }
+@import "header";
+footer {
+  .wrapper {
+    border-top: $border-main;
+    text-align: center;
+    //padding: 1em;
+    padding: 0.5em 0.7em;
   }
 
-  h1 {
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.2;
-    margin-bottom: 6px;
-
-    @media (min-width: $bp-desktop) {
-      font-size: 2rem;
-    }
-  }
-
-  .role {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: $color-text;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-bottom: 14px;
-  }
-
-  .lead {
-    color: $color-text;
-    font-size: 0.98rem;
-    max-width: 420px;
-    margin: 0 auto;
-  }
 }
+@import "content";
 
 /* Details / Card (Аккордеоны) */
 .card {
   @include card-base;
-  margin-bottom: 16px;
+  margin-bottom: $space-normal;
   overflow: hidden;
 
   &[open] {
@@ -197,9 +138,8 @@ header {
   }
 
   .content {
+    @extend %text-main;
     padding: 0 18px 18px;
-    color: $color-text;
-    font-size: 0.95rem;
     border-top: 1px solid transparent;
 
     p:not(:last-child) {
@@ -213,7 +153,7 @@ header {
 }
 
 /* Primary CTA Button */
-.cta {
+.cta, .resume-card {
   display: block;
   text-align: center;
   margin-top: 8px;
@@ -230,6 +170,16 @@ header {
 
   &:hover {
     box-shadow: $shadow-cta-hover;
+  }
+}
+.resume-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: $space-medium;
+  .btn-watch {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
   }
 }
 
@@ -301,26 +251,6 @@ header {
   }
 }
 
-/* Footer */
-footer {
-  margin-top: 36px;
-  text-align: center;
-  color: $color-text;
-  font-size: 0.8rem;
-
-  a {
-    color: $color-text;
-    text-decoration: none;
-
-    &:hover {
-      color: $color-text;
-    }
-  }
-
-  p + p {
-    margin-top: 6px;
-  }
-}
 
 .icon-sparky-logo {
   display: inline-block;
@@ -332,4 +262,5 @@ footer {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21000 21000'%3E%3Cpath d='M10628.13 3052.8c-143.94 4236.03 1731.96 7214.81 7520.98 7757.86-5477.16-66.88-7247.98 3165.79-7757.86 7520.99-808.38-4527.23-2898.52-7589.61-7520.99-7757.87 5688.03-177.92 7413.82-3042.02 7757.87-7520.98zM17492.86 16648.95c566.89 0 1026.45 459.56 1026.45 1026.44 0 566.89-459.56 1026.45-1026.45 1026.45-566.88 0-1026.44-459.56-1026.44-1026.45 0-82.15 9.71-162.02 27.94-238.58l-3028.84-2323.69-1803.24 0c118.86-293.59 250.67-571.8 396.99-833.58l317.71-1.53-8.13-6.24 1300.34 0 81.88 0 3256.99 2498.72c144.38-77.52 309.45-121.54 484.8-121.54zm-8564.99-1535.83l-2708.32 0-897.64 1170.04c88.79 151.88 139.72 328.6 139.72 517.23 0 566.89-459.56 1026.45-1026.45 1026.45-566.88 0-1026.44-459.56-1026.44-1026.45 0-566.88 459.56-1026.44 1026.44-1026.44 69.05 0 136.49 6.87 201.72 19.87l1235.81-1610.84 0-2407.02c300 146.71 580.01 314.65 841.35 502.25l0 808.1 0 1219.03 1794.3-8.66c151.75 259.98 291.33 532.44 419.51 816.44zm-3055.16-5498.65l0-2967.67-1979.01-1979.01c-114.03 43.7-237.79 67.71-367.18 67.71-566.88 0-1026.44-459.56-1026.44-1026.45 0-566.88 459.56-1026.44 1026.44-1026.44 566.89 0 1026.45 459.56 1026.45 1026.44 0 127.55-23.34 249.65-65.86 362.31l2226.95 2226.95 0 387.37 0 802.47 0 1800.67c-271.52 126.89-552.99 234.63-841.35 325.65z'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
+@import "soft";
 @import "clip";

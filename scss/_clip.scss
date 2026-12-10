@@ -1,20 +1,7 @@
 $badge-border: #cbd5e1;
-$badge-text: #334155;
-$radius-badge: 6px;
+$badge-text: $color-text;
+$radius-badge: $radius-card;
 
-.back-link {
-  display: inline-block;
-  margin-bottom: 18px;
-  text-decoration: none;
-  color: $color-accent;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: opacity $transition-base;
-
-  &:hover {
-    opacity: 0.7;
-  }
-}
 
 .card {
   .content {
@@ -29,6 +16,12 @@ $radius-badge: 6px;
   }
 }
 
+.clips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  gap: $space-medium;
+}
+
 .clips-feed {
   margin-top: 28px;
 
@@ -39,11 +32,28 @@ $radius-badge: 6px;
 }
 
 .clip-card {
-  padding: 18px;
-
+  padding: $space-medium $space-medium-h;
+  display: flex;
+  flex-direction: column;
+  gap: $space-medium;
+  justify-content: space-between;
   .content {
+    flex-grow: 1;
     padding: 0;
     border-top: none;
+  }
+  .clip-version {
+    display: flex;
+    gap: $space-small;
+    flex-wrap: wrap;
+    align-items: center;
+    .label {
+      padding-right: $space-small;
+    }
+    .btn-watch {
+      align-items: center;
+      padding:  $space-small  $space-small-h;
+    }
   }
 }
 
@@ -65,13 +75,6 @@ $radius-badge: 6px;
   font-size: 0.85rem;
 }
 
-.clip-tags {
-  margin: 10px 0 14px;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 .badge {
   border: 1px solid $badge-border;
   background: $color-bg;
@@ -82,30 +85,20 @@ $radius-badge: 6px;
   color: $badge-text;
 }
 
+.clip-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  &.data-keys {
+    .badge {
+      //color: white;
+      //background: black;
+    }
+  }
+}
+
 .clip-actions {
   margin-top: 16px;
 }
 
-.btn-watch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  padding: 8px 14px;
-  background: $color-accent;
-  color: $color-white;
-  border-radius: $radius-icon;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: background $transition-base, transform $transition-transform;
-
-  &:hover {
-    background: $color-cta-to;
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-}
 

@@ -192,9 +192,13 @@
 		return this;
 	};
 
+	LangManager.prototype.Value = function (...args) {
+		if (!args.length) return null;
+    return crazy74.array.get(this.dictionary, args, null);
+  };
+
 	LangManager.prototype.Text = function (...args) {
-		if (!args.length)
-			return '';
+		if (!args.length) return '';
 
 		let keyList = [];
 		let fallback = null;
@@ -335,26 +339,90 @@
 	/* --- DateManager --- */
 	const DateManager = function () {};
 
-	DateManager.prototype.parseDate = function (dt) {
-		if (dt instanceof Date)
-			return isNaN(dt.getTime()) ? null : dt;
-		if (typeof dt === 'number') {
-			return new Date(dt < 1e11 ? dt * 1000 : dt);
+	function parseByFormat(str, format) {
+		const escapedFormat = format.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+		const tokens = {
+			'Y': '(?<year>\\d{4})',
+			'y': '(?<year>\\d{2})',
+			'm': '(?<month>\\d{2})',
+			'n': '(?<month>\\d{1,2})',
+			'd': '(?<day>\\d{2})',
+			'j': '(?<day>\\d{1,2})',
+			'H': '(?<hour>\\d{2})',
+			'i': '(?<minute>\\d{2})',
+			's': '(?<second>\\d{2})'
+		};
+		const regexString = escapedFormat.replace(/[YymndjHis]/g, match => tokens[match]);
+		let match;
+		try {
+			match = str.match(new RegExp(`^${regexString}$`));
+		} catch (e) {
+			return null;
 		}
-		if (typeof dt === 'string') {
-			const trimmed = dt.trim();
-			if (!trimmed || trimmed === 'never')
-				return null;
-			if (/^\d+$/.test(trimmed)) {
-				const num = Number(trimmed);
-				return new Date(num < 1e11 ? num * 1000 : num);
-			}
+		if (!match || !match.groups) return null;
 
-			// Нормализуем формат "YYYY-MM-DD HH:mm:ss" в ISO "YYYY-MM-DDTHH:mm:ss"
-			const parsed = new Date(trimmed.replace(' ', 'T'));
-			return isNaN(parsed.getTime()) ? null : parsed;
-		}
-		return new Date();
+		const g = match.groups;
+		const year = g.year ? parseInt(g.year.length === 2 ? '20' + g.year : g.year, 10) : new Date().getFullYear();
+		const month = g.month ? parseInt(g.month, 10) - 1 : 0;
+		const day = g.day ? parseInt(g.day, 10) : 1;
+		const hour = g.hour ? parseInt(g.hour, 10) : 0;
+		const minute = g.minute ? parseInt(g.minute, 10) : 0;
+		const second = g.second ? parseInt(g.second, 10) : 0;
+
+		return new Date(year, month, day, hour, minute, second);
+	}
+	
+	DateManager.prototype.parseDate = function (dt) {
+    if (dt instanceof Date)
+        return isNaN(dt.getTime()) ? null : dt;
+    if (typeof dt === 'number') {
+        return new Date(dt < 1e11 ? dt * 1000 : dt);
+    }
+    if (typeof dt === 'string') {
+        const trimmed = dt.trim();
+        if (!trimmed || trimmed === 'never')
+            return null;
+        if (/^\d+$/.test(trimmed)) {
+            const num = Number(trimmed);
+            return new Date(num < 1e11 ? num * 1000 : num);
+        }
+
+        let parsed = null;
+
+        // 1. Проверяем SQL / ISO формат (YYYY-MM-DD с пробелом или T)
+        if (/^\d{4}-\d{2}-\d{2}[\sT]\d{2}:\d{2}/.test(trimmed)) {
+            parsed = new Date(trimmed.replace(' ', 'T'));
+        }
+
+        // 2. Если не подошло, пробуем форматы из локализации
+        if (!parsed || isNaN(parsed.getTime())) {
+            const formats = [
+                crazy74?.lang?.dictionary?.date?.locale_format_with_time || 'j.m.Y H:i',
+                crazy74?.lang?.dictionary?.date?.locale_format || 'j.m.Y'
+            ].filter(Boolean);
+
+            for (const format of formats) {
+                parsed = parseByFormat(trimmed, format);
+                if (parsed && !isNaN(parsed.getTime())) {
+                    break;
+                }
+            }
+        }
+
+        // 3. Крайний случай — отдаем нативному парсеру
+        if (!parsed || isNaN(parsed.getTime())) {
+            parsed = new Date(trimmed);
+        }
+
+        return isNaN(parsed.getTime()) ? null : parsed;
+    }
+    return new Date();
+	};
+  
+  
+	DateManager.prototype.toIso = function (dt) {
+		const d = this.parseDate(dt);
+		return d ? d.toISOString() : null;
 	};
 
 	DateManager.prototype.formatLocale = function (dt, options = {}) {
@@ -467,47 +535,56 @@
 		return dateLabel;
 	};
 
-	DateManager.prototype.fmtAgo = function (dt) {
-		if (dt === 'never') {
-			return crazy74.lang.get(['date', 'neverdate'], 'никогда');
-		}
-		const d = this.parseDate(dt);
-		if (!d)
-			return '';
+  DateManager.prototype.fmtAgo = function (dt, options = {}) {
+    if (dt === 'never') {
+      return crazy74.lang.get(['date', 'neverdate'], 'никогда');
+    }
+    const defaults = {
+      withTime: true,
+      short: false
+    };
+    let opt = crazy74.array.merge(true, {}, defaults, options);
+    const d = this.parseDate(dt);
+    if (!d)
+      return '';
 
-		const now = new Date();
-		const diffSec = Math.floor((now.getTime() - d.getTime()) / 1000);
+    if (!opt.withTime) {
+      return this.fmtSmart(d, opt);
+    }
 
-		if (diffSec < 0) {
-			return this.fmtSmart(d);
-		}
+    const now = new Date();
+    const diffSec = Math.floor((now.getTime() - d.getTime()) / 1000);
 
-		if (diffSec < 10) {
-			return crazy74.lang.get(['date', 'just_now'], 'только что');
-		}
+    if (diffSec < 0) {
+      return this.fmtSmart(d, opt);
+    }
 
-		if (diffSec < 60) {
-			const endings = crazy74.lang.get(['date', 'units', 'second'], ['секунду', 'секунды', 'секунд']);
-			const ago = crazy74.lang.get(['date', 'ago'], 'назад');
-			return diffSec + crazy74.number.ending(diffSec, endings) + ' ' + ago;
-		}
+    if (diffSec < 10) {
+      return crazy74.lang.get(['date', 'just_now'], 'только что');
+    }
 
-		const diffMin = Math.floor(diffSec / 60);
-		if (diffMin < 60) {
-			const endings = crazy74.lang.get(['date', 'units', 'minute'], ['минуту', 'минуты', 'минут']);
-			const ago = crazy74.lang.get(['date', 'ago'], 'назад');
-			return diffMin + crazy74.number.ending(diffMin, endings) + ' ' + ago;
-		}
+    if (diffSec < 60) {
+      const endings = crazy74.lang.get(['date', 'units', 'second'], ['секунду', 'секунды', 'секунд']);
+      const ago = crazy74.lang.get(['date', 'ago'], 'назад');
+      return diffSec + crazy74.number.ending(diffSec, endings) + ' ' + ago;
+    }
 
-		const diffHours = Math.floor(diffMin / 60);
-		if (diffHours < 24) {
-			const endings = crazy74.lang.get(['date', 'units', 'hour'], ['час', 'часа', 'часов']);
-			const ago = crazy74.lang.get(['date', 'ago'], 'назад');
-			return diffHours + crazy74.number.ending(diffHours, endings) + ' ' + ago;
-		}
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) {
+      const endings = crazy74.lang.get(['date', 'units', 'minute'], ['минуту', 'минуты', 'минут']);
+      const ago = crazy74.lang.get(['date', 'ago'], 'назад');
+      return diffMin + crazy74.number.ending(diffMin, endings) + ' ' + ago;
+    }
 
-		return this.fmtSmart(d);
-	};
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) {
+      const endings = crazy74.lang.get(['date', 'units', 'hour'], ['час', 'часа', 'часов']);
+      const ago = crazy74.lang.get(['date', 'ago'], 'назад');
+      return diffHours + crazy74.number.ending(diffHours, endings) + ' ' + ago;
+    }
+
+    return this.fmtSmart(d, opt);
+  };
 
 	DateManager.prototype.timeAgo = DateManager.prototype.fmtAgo;
 	
@@ -589,7 +666,7 @@
 	};
 
 	const crazy74 = global.crazy74 || {};
-	crazy74.version = '1.1.0';
+	crazy74.version = '1.1.1';
 	crazy74.lang = new LangManager();
 	crazy74.number = new NumberManager();
 	crazy74.array = new ArrayVarManager();

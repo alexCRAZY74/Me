@@ -1,0 +1,90 @@
+// ==========================================
+// 1. Переменные (Variables) — Светлая Ч/Б тема
+// ==========================================
+$color-bg: #ffffff;
+$color-bg-card: #f8fafc;
+$color-bg-soft: #f1f5f9;
+
+$color-text: #1a1a1a;
+$color-text-muted: #363636;
+$color-white: #ffffff;
+
+$color-accent: #0f172a;
+$color-accent-hover: #000000;
+$color-accent-ghost: rgba(15, 23, 42, 0.04);
+
+$color-cta-from: #0f172a;
+$color-cta-to: #334155;
+
+$color-border: #9ca0a6;
+$border-main: 1px solid $color-border;
+
+$font-main: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$font-size-up_semi: 0.98rem;
+$font-size-main: 0.95rem;
+
+$radius-card: 7px;
+$radius-btn: 5px;
+$radius-icon: 7px;
+
+$shadow-main: 0 4px 20px rgba(0, 0, 0, 0.05);
+$shadow-link: 0 2px 8px rgba(0, 0, 0, 0.03);
+$shadow-cta: 0 4px 14px rgba(15, 23, 42, 0.15);
+$shadow-cta-hover: 0 6px 20px rgba(15, 23, 42, 0.25);
+
+$transition-base: 0.15s ease;
+$transition-transform: 0.1s ease;
+
+$bp-desktop: 600px;
+$bp-wide: 950px;
+$bb-minwidth: 520px;
+
+$space-normal: 1rem;
+$space-medium: 8px;
+$space-medium-h: $space-medium * 1.75;
+$space-small: 4px;
+$space-small-h: $space-small * 1.75;
+
+
+// ==========================================
+// 2. Миксины (Mixins)
+// ==========================================
+
+%text-main {
+  font-size: $font-size-main;
+  font-weight: normal;
+  color: $color-text;
+  line-height: 1.5;
+}
+
+%text-decorate1 {
+  font-size: $font-size-main;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: $color-text;
+  letter-spacing: 0.06em;
+}
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin interactive-lift {
+  transition: transform $transition-transform, box-shadow $transition-base, background $transition-base, border-color $transition-base;
+  &:hover {
+    transform: translateY(-1px);
+  }
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+@mixin card-base {
+  background: $color-bg-card;
+  border: 1px solid $color-border;
+  border-radius: $radius-card;
+  box-shadow: $shadow-main;
+}
+
