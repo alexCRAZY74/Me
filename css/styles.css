@@ -92,6 +92,8 @@ header {
         font-size: 2rem; } }
   header .role {
     margin-bottom: 14px; }
+  header .delimiter {
+    height: 14px; }
   header .lead {
     color: #1a1a1a;
     font-size: 0.98rem;
@@ -399,16 +401,17 @@ footer .wrapper {
     flex-grow: 1;
     padding: 0;
     border-top: none; }
-  .clip-card .clip-version {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-    align-items: center; }
-    .clip-card .clip-version .label {
-      padding-right: 4px; }
-    .clip-card .clip-version .btn-watch {
-      align-items: center;
-      padding: 4px 7px; }
+
+.clip-version {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center; }
+  .clip-version .label {
+    padding-right: 4px; }
+  .clip-version .btn-watch {
+    align-items: center;
+    padding: 4px 7px; }
 
 .clip-header {
   display: flex;
