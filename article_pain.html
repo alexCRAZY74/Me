@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Почему даже продвинутый ИИ ломает регистры остатков: 12 лет эволюции Snapshot Log и физика СУБД — </title>
+    <meta name="description" content="">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="css/avatar_square.jpg">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/fonts/font-awesome.css">
+		<script type='text/javascript' charset="utf-8" src='lib-js/jquery-3.4.0.js'></script>
+		<script type='text/javascript' charset="utf-8" src='lib-js/lib.crazy74.js'></script>
+		<script type='text/javascript' charset="utf-8" src='lib-js/lib.crazy74.jquery.js'></script>
+		<script type='text/javascript' charset="utf-8" src='lib-js/lib.crazy74.jquery.ui.js'></script>
+		<script type='text/javascript' charset="utf-8" src='lib-js/environment.js'></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrapper">
+        <nav>
+          <div class="menu">
+            <a href="index.html"><i class="icon fa fa-home"></i></a>
+                                      <a href="soft.html">Софт</a>
+            <span class="delimiter"></span>
+                          <a href="clips.html">Клипы</a>
+            <span class="delimiter"></span>
+                          <a href="articles.html">Статьи</a>
+            <span class="delimiter"></span>
+                      </div>
+                  </nav>
+      </div>
+      <div class="wrapper">
+        <div class="head-title">
+          <div class="banner_avatar"></div>          <div class="head-texts">
+            <h1>Почему даже продвинутый ИИ ломает регистры остатков: 12 лет эволюции Snapshot Log и физика СУБД</h1>
+                                      <p class="lead">Если вы хотя бы раз проектировали складской учет, систему ERP или биллинг, то знаете: <b>расчет остатков — это минное поле</b>.</p>
+                      </div>
+        </div>
+      </div>    </header>
+  <div class="wrapper">
+    <section class="article">
+          <p>В учебниках по SQL все выглядит красиво: сделал <code>SUM(quantity)</code> по истории движений или накинул оконную функцию <code>ROW_NUMBER()</code> — и готово. Но как только система вырастает до миллионов строк, эти «красивые» академические решения превращают СУБД в тормозящий костыль, а при появлении реальных бизнес-сценариев (продажи в минус, списания задним числом, производство «на лету») себестоимость начинает тихо плыть по экспоненте.</p>
+
+          <p>Самое паршивое — современные ИИ-ассистенты и приходящие juniors-«оптимизаторы» мыслят именно этими учебниками. Они видят в коде низкоуровневые хаки СУБД, хватаются за голову, делают код «чистым»... и через неделю бухгалтерия начинает получать погоду на Марсе.</p>
+
+          <p>В этой статье я разберу 4 фундаментальные боли складских регистров, покажу физику оптимизаторов MySQL/MariaDB и продемонстрирую архитектуру <b>Snapshot Log</b>, к которой мы пришли за 12 лет разработки высоконагруженных систем.</p>
+
+          <h2>Боль №1. Запрос остатка: Провал <code>SUM()</code> и физика хака с LIMIT</h2>
+          <h3>Почему <code>SUM()</code> и оконные функции убивают базу</h3>
+          <p>Считать остаток через <code>SUM(quantity)</code> по всей истории транзакций на миллионных массивах — это классическая архитектурная ошибка. Сложность <code>O(N)</code> на каждый чих превращает любой отчет в часовое ожидание.</p>
+
+          <p>Вторая попытка «академиков» — использовать оконные функции:</p>
+
+          <pre><code data-type="sql">-- Псевдо-красивый SQL из учебников
+SELECT item_id, warehouse_id, remains_quantity
+FROM (
+    SELECT item_id, warehouse_id, remains_quantity,
+           ROW_NUMBER() OVER (PARTITION BY warehouse_id, item_id ORDER BY dt DESC, id DESC) as rn
+    FROM stock_register
+    WHERE dt &lt;= &#039;2026-07-01&#039;
+) t WHERE rn = 1;</code></pre>
+          <p><b>Физика катастрофы:</b> В MySQL/MariaDB этот запрос на больших объемах приводит к фатальному <code>filesort</code>. Движок вынужден создавать временную таблицу на диске, сканировать гигабайты индексов и сортировать их во временном файле. Производительность падает в сотни раз.</p>
+
+          <h3>Архитектурное решение: Snapshot Log</h3>
+          <p>Мы храним не просто журнал движений, а <b>снимок состояния (Snapshot Log)</b>. Каждый проведение документа — это инкремент двух чисел:</p>
+
+          <p><code>remains<i>quantity(new) = remains</i>quantity(old) + Δqty</code></p>
+
+          <p>Сложность расчета — <code>O(1)</code>. Актуальный остаток — это всегда <b>последняя записанная строка</b>.</p>
+
+          <h3>Хак с <code>LIMIT</code> и тупик для ИИ</h3>
+          <p>Чтобы вытащить последнюю строку без оконных функций, используется группировка по подзапросу. Но оптимизаторы СУБД «умные»: если написать обычный подзапрос с <code>ORDER BY</code>, оптимизатор просто выбросит сортировку и <code>GROUP BY</code> отдаст случайные строки.</p>
+
+          <p>Чтобы заставить движок честно отсортировать данные, применяется <b>принудительная материализация</b>:</p>
+
+          <pre><code data-type="sql">SELECT 
+    r.warehouse_id, 
+    r.item_id, 
+    IFNULL(remains_quantity, 0) AS remains,
+    IFNULL(remains_costsum, 0) AS sumremains
+FROM (
+    SELECT warehouse_id, item_id, remains_quantity, remains_costsum
+    FROM stock_register
+    WHERE dt &lt;= :target_dt
+      AND warehouse_id IN (:warehouses)
+      AND item_id IN (:items)
+    /* Материализация подзапроса + триада сортировки */
+    ORDER BY dt DESC, is_overplus_neg ASC, id DESC 
+    LIMIT 9999999999
+) AS r
+GROUP BY warehouse_id, item_id;</code></pre>
+          <blockquote><b>Драма из практики:</b> Регулярно происходит одно и то же. Приходит новый разработчик (или ИИ-ассистент), видит дикий <code>LIMIT 9999999999</code>, думает: <i>«Какой костыль! Давай-ка я сделаю красиво и снесу LIMIT»</i>. Запрос начинает летать, все рады, а через день остатки поплыли, потому что MariaDB сгруппировала хаотичные строки.</blockquote>
+
+          <h2>Боль №2. Расход сверх остатка: Переход через «Ноль»</h2>
+          <p>В идеальном мире отрицательных остатков нет. В реальном бизнесе — кассир ошибся, накладную не успели провести, товар физически отдали, а в базе его нет.</p>
+
+          <p>Если разрешить отрицательные остатки, возникает математическая аномалия. Если товар ушел в <code>-5</code> единиц при нулевой себестоимости, а потом приходит партия по цене 100$, обычная школьная арифметика выдаст дикий сдвиг себестоимости.</p>
+
+          <h3>Как правильно обрабатывать переход из минуса в плюс:</h3>
+          <ol>
+<li><b>Запрет минусов через «Заплатки» (<code>is<i>overplus</code>):</b> При выходе остатка в минус система авто-генерирует виртуальную приходную запись-заплатку (<code>is</i>overplus = 1</code>), удерживающую остаток на нуле.</li>
+<li><b>Разрешенный минус:</b> Если минус разрешен, то при проведении прихода после минуса <code>remains_costsum</code> <b>принудительно рассчитывается от цены последнего положительного поступления (<code>lastprice</code>)</b>, а не от текущего отрицательного баланса:</li>
+</ol>
+
+          <p>$$\text{remains\<i>costsum} = \text{remains\</i>quantity} \times \text{lastprice}$$</p>
+
+          <h2>Боль №3. Just-In-Time производство (Транзит)</h2>
+          <p>В общепите или ритейле никто не создает отдельные документы «Производство» перед продажей каждого бургера или чашки кофе. Товар продается «налету».</p>
+
+          <p>В этот момент внутри одного документа происходит транзитная калькуляция:</p>
+
+          <p><i> Ингредиенты (дети, <code>parentid</code>) списываются со склада, формируя себестоимость.<br/></i> Готовое блюдо (родитель, <code>id</code>) приходуется на сумму себестоимости ингредиентов и <b>тут же списывается</b> в ноль в рамках той же транзакции.<br/>* В регистре <code>remains_quantity</code> для самого блюда не меняется (остается 0), но финансовый учет фиксирует точный расход себестоимости без искажения средней цены склада.</p>
+
+          <h2>Боль №4. Проведение задним числом и «Точка невозврата» ($mindt)</h2>
+          <p>Когда пользователь вносит документ за прошлый вторник, вся цепочка рассчитанных остатков (<code>remains<i>quantity</code>, <code>remains</i>costsum</code>) после этой даты становится невалидной.</p>
+
+          <p>Пересчитывать всю историю за 5 лет — самоубийство для базы.</p>
+
+          <p>Для этого применяется алгоритм <b>«Точка невозврата» (<code>$mindt</code>)</b>. Мы находим дату последнего гарантированно положительного поступления по позициям:</p>
+
+          <pre><code data-type="sql">SELECT warehouse_id, item_id, MAX(dt) AS mindt
+FROM stock_register
+WHERE dt &lt;= :target_dt
+  AND is_overplus = 0 
+  AND quantity &gt; 0
+GROUP BY warehouse_id, item_id;</code></pre>
+          <p>Все расчеты и каскадное перепроведение каскадом отсекаются по условию <code>dt &gt;= $mindt</code>, сокращая объем сканируемых данных на 90–95%.</p>
+
+          <h2>Резюме и Инструмент</h2>
+          <p>Складской учет — это не про «красивый код». Это про понимание физики конкретной СУБД, управление транзакционной целостностью и математику крайних случаев.</p>
+
+          <p>Объяснять каждый раз эти правила новым разработчикам или пытаться спорить с LLM-моделями, которые постоянно норовят снести <code>LIMIT 9999999999</code> или переписать запрос на <code>ROW_NUMBER()</code>, быстро надоедает.</p>
+
+          <p>Поэтому всю эту 12-летнюю архитектуру, правила сортировки, логику <code>is_overplus</code> и хаки MariaDB я упаковал в <b>специальный системный промпт (AI Trainer)</b>.</p>
+
+          <p>Если вы используете ИИ-ассистентов для генерации SQL и проектирования бэкенда — этот файл-тренер просто подключается в контекст. После этого любой ИИ начинает генерировать проверочные запросы, DDL и функции перепроведения строго по инженерным стандартам, без детских ошибок.</p>
+
+          <p><i> Скачать файл-тренер и выбрать удобную площадку для оплаты: </i>https://linktr.ee/AlexCRAZY74*.</p>
+
+        </section>
+  </div>
+    <footer>
+      <div class="wrapper"><span><span style="-webkit-transform: scaleX(-1); -moz-transform: scaleX(-1); -o-transform: scaleX(-1); -khtml-transform: scaleX(-1); -ms-transform: scaleX(-1); transform: scaleX(-1); display: inline-block;">&copy;</span>
+          Copyleft. AlexCRAZY74. 2026</span></div>
+    </footer>
+  <body>    
+</html>

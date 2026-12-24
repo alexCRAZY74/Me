@@ -42,18 +42,34 @@ $radius-badge: $radius-card;
     padding: 0;
     border-top: none;
   }
-  .clip-version {
-    display: flex;
-    gap: $space-small;
-    flex-wrap: wrap;
+  a {
+    color: $color-link;
+    text-decoration: none;
+    border-bottom: 1px dashed $color-link;
+    &:active, &:visited {
+      color: $color-link;;
+      //color: inherit;
+    }
+    &:hover{
+      color: $color-link-hover;
+      border-bottom-color: $color-link-hover;
+    }
+    &.btn-watch {
+      color: $color-white;
+    }
+  }
+}
+.clip-version {
+  display: flex;
+  gap: $space-small;
+  flex-wrap: wrap;
+  align-items: center;
+  .label {
+    padding-right: $space-small;
+  }
+  .btn-watch {
     align-items: center;
-    .label {
-      padding-right: $space-small;
-    }
-    .btn-watch {
-      align-items: center;
-      padding:  $space-small  $space-small-h;
-    }
+    padding:  $space-small  $space-small-h;
   }
 }
 
@@ -100,5 +116,4 @@ $radius-badge: $radius-card;
 .clip-actions {
   margin-top: 16px;
 }
-
 
